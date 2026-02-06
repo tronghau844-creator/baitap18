@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Card Game - MSSV</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg: #f8fafc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header { text-align: center; margin-bottom: 2rem; }
+        h1 { color: var(--primary); margin-bottom: 0.5rem; }
+        .score-board { font-size: 1.2rem; font-weight: bold; color: #334155; }
+
+        /* Grid Layout & Responsive */
+        main {
+            display: grid;
+            gap: 15px;
+            width: 100%;
+            max-width: 600px;
+            perspective: 1000px; /* Cho hiệu ứng 3D */
+        }
+
+        /* Mobile: 2 cột | Desktop: 4 cột */
+        @media (max-width: 599px) { main { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 600px) { main { grid-template-columns: repeat(4, 1fr); } }
+
+        /* Card 3D Flip */
+        .card {
+            aspect-ratio: 3/4;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card:hover:not(.flipped) { transform: scale(1.03); filter: brightness(1.1); }
+        .card.flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            border: 2px solid white;
+        }
+
+        .card-front { background-color: var(--primary); color: white; }
+        .card-back { background-color: white; transform: rotateY(180deg); }
+
+        .card.matched {
+            animation: matchAnim 0.5s ease-in-out;
+            cursor: default;
+        }
+
+        @keyframes matchAnim {
+            0% { transform: rotateY(180deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.1); }
+            100% { transform: rotateY(180deg) scale(1); }
+        }
+
+        button {
+            margin-top: 2rem;
+            padding: 10px 25px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Memory Game</h1>
+        <div class="score-board">Lượt click: <span id="move-count">0</span></div>
+    </header>
+
+    <main id="game-board">
+        </main>
+
+    <button onclick="initGame()">Reset Game</button>
+
+    <script>
+        const board = document.getElementById('game-board');
+        const moveDisplay = document.getElementById('move-count');
+        const icons = ['🔥', '🍀', '💎', '🌈', '🔥', '🍀', '💎', '🌈']; // 8 thẻ - 4 cặp
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let isLock = false;
+
+        // Shuffle
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function initGame() {
+            board.innerHTML = '';
+            moves = 0;
+            matchedPairs = 0;
+            flippedCards = [];
+            isLock = false;
+            moveDisplay.innerText = moves;
+
+            const shuffledIcons = shuffle([...icons]);
+            shuffledIcons.forEach(icon => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.icon = icon;
+                card.innerHTML = `
+                    <div class="card-face card-front text-white">?</div>
+                    <div class="card-face card-back">${icon}</div>
+                `;
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (isLock || this.classList.contains('flipped') || flippedCards.includes(this)) return;
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+            moves++;
+            moveDisplay.innerText = moves;
+
+            if (flippedCards.length === 2) {
+                isLock = true;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            const isMatch = card1.dataset.icon === card2.dataset.icon;
+
+            if (isMatch) {
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+                resetTurn();
+                if (matchedPairs === 4) {
+                    setTimeout(() => alert(`Thắng rồi! Tổng số lượt click: ${moves}`), 500);
+                }
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    resetTurn();
+                }, 1000);
+            }
+        }
+
+        function resetTurn() {
+            flippedCards = [];
+            isLock = false;
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
